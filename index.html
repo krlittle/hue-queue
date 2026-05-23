@@ -42,6 +42,14 @@
       100% { background-position: 300% center; }
     }
 
+    #level-indicator {
+      font-size: 0.72rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.35);
+      margin-top: -12px;
+    }
+
     #game-area {
       display: flex;
       flex-direction: column;
@@ -69,7 +77,7 @@
       flex-wrap: wrap;
       gap: 14px;
       justify-content: center;
-      max-width: 580px;
+      max-width: min(90vw, 760px);
       padding-top: 16px;
       border-top: 1px solid rgba(255,255,255,0.07);
     }
@@ -232,11 +240,112 @@
       animation: warn-pulse 1.2s ease infinite;
       color: #f4a261;
     }
+
+    /* ── Colorblind-friendly patterns (white texture, low opacity) ── */
+    /* p0 red      : ═  horizontal lines          */
+    /* p1 orange   : /  diagonal lines            */
+    /* p2 yellow   : ·  small dots                */
+    /* p3 lime     : |  vertical lines            */
+    /* p4 teal     : \  diagonal lines other way  */
+    /* p5 blue     : +  cross-hatch               */
+    /* p6 purple   : ×  diamond cross             */
+    /* p7 magenta  : ○  large spaced dots         */
+    /* p8 cyan     : ≡  dense horizontal          */
+    /* p9 amber    : ⟋  dense diagonal            */
+    .seg-p0 { background-image: repeating-linear-gradient(0deg,   rgba(255,255,255,.16) 0, rgba(255,255,255,.16) 1.5px, transparent 1.5px, transparent 7px); }
+    .seg-p1 { background-image: repeating-linear-gradient(45deg,  rgba(255,255,255,.16) 0, rgba(255,255,255,.16) 1.5px, transparent 1.5px, transparent 7px); }
+    .seg-p2 { background-image: radial-gradient(circle, rgba(255,255,255,.3) 1.5px, transparent 1.5px); background-size: 7px 7px; background-position: 3.5px 3.5px; }
+    .seg-p3 { background-image: repeating-linear-gradient(90deg,  rgba(255,255,255,.16) 0, rgba(255,255,255,.16) 1.5px, transparent 1.5px, transparent 7px); }
+    .seg-p4 { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.16) 0, rgba(255,255,255,.16) 1.5px, transparent 1.5px, transparent 7px); }
+    .seg-p5 { background-image: repeating-linear-gradient(0deg,   rgba(255,255,255,.12) 0, rgba(255,255,255,.12) 1.5px, transparent 1.5px, transparent 7px),
+                                 repeating-linear-gradient(90deg,  rgba(255,255,255,.12) 0, rgba(255,255,255,.12) 1.5px, transparent 1.5px, transparent 7px); }
+    .seg-p6 { background-image: repeating-linear-gradient(45deg,  rgba(255,255,255,.12) 0, rgba(255,255,255,.12) 1.5px, transparent 1.5px, transparent 7px),
+                                 repeating-linear-gradient(-45deg, rgba(255,255,255,.12) 0, rgba(255,255,255,.12) 1.5px, transparent 1.5px, transparent 7px); }
+    .seg-p7 { background-image: radial-gradient(circle, rgba(255,255,255,.22) 2.5px, transparent 2.5px); background-size: 11px 11px; background-position: 5.5px 5.5px; }
+    .seg-p8 { background-image: repeating-linear-gradient(0deg,   rgba(255,255,255,.13) 0, rgba(255,255,255,.13) 1.5px, transparent 1.5px, transparent 4px); }
+    .seg-p9 { background-image: repeating-linear-gradient(45deg,  rgba(255,255,255,.13) 0, rgba(255,255,255,.13) 1.5px, transparent 1.5px, transparent 5px); }
+
+    /* ── Modals ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .modal-overlay.hidden { display: none; }
+
+    .modal {
+      background: #12122a;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 40px 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      max-width: 360px;
+      width: 90%;
+      box-shadow: 0 8px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .modal-sub {
+      font-size: 0.78rem;
+      letter-spacing: 1.5px;
+      color: rgba(255, 255, 255, 0.45);
+      text-align: center;
+      line-height: 1.7;
+      max-width: 260px;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    #modal-win .modal-title  { color: gold; }
+
+    #btn-next-level {
+      background: rgba(6, 214, 160, 0.1);
+      border-color: rgba(6, 214, 160, 0.45);
+      color: #06d6a0;
+      padding: 12px 36px;
+      font-size: 0.88rem;
+      margin-top: 6px;
+    }
+    #btn-next-level:hover {
+      background: rgba(6, 214, 160, 0.2);
+      border-color: rgba(6, 214, 160, 0.85);
+    }
+
+    #btn-confirm-yes {
+      border-color: rgba(230, 57, 70, 0.45);
+      color: #e63946;
+    }
+    #btn-confirm-yes:hover {
+      background: rgba(230, 57, 70, 0.14);
+      border-color: rgba(230, 57, 70, 0.85);
+    }
   </style>
 </head>
 <body>
 
   <h1>Hue Queue</h1>
+  <div id="level-indicator">Level 1</div>
   <div id="game-area">
     <div id="goal-label">Fill these</div>
     <div id="goal-row"></div>
@@ -249,25 +358,49 @@
     <button id="btn-new">New Game</button>
   </div>
 
+  <!-- Level complete modal -->
+  <div id="modal-win" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-title">Level <span id="modal-level-num"></span> Complete!</div>
+      <div class="modal-sub" id="modal-moves-text"></div>
+      <button id="btn-next-level">Next Level</button>
+    </div>
+  </div>
+
+  <!-- New game confirmation modal -->
+  <div id="modal-confirm" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-title">New Game?</div>
+      <div class="modal-sub">This will reset your progress back to Level 1.</div>
+      <div class="modal-buttons">
+        <button id="btn-confirm-cancel">Cancel</button>
+        <button id="btn-confirm-yes">Reset to 1</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const REGULAR_CAP      = 4;
-    const GOAL_CAP         = 5;
-    const SEG_H            = 58;
-    const REGULAR_W        = 58;
-    const GOAL_W           = 72;
-    const NECK_RATIO       = 0.60;
+    const REGULAR_CAP  = 4;
+    const GOAL_CAP     = 5;
+    const SEG_H        = 58;
+    const REGULAR_W    = 58;
+    const GOAL_W       = 72;
+    const NECK_RATIO   = 0.60;
 
-    const NUM_REGULAR_COLORS = 4;
-    const NUM_GOAL_COLORS    = 2;
-    const EXTRA_EMPTY        = 1;
-
+    // 10 colors evenly spread around the hue wheel: 8 regular + 2 goal.
+    // Red(0°) → Orange(26°) → Yellow(44°) → Lime(80°) → Teal(163°) →
+    // Blue(213°) → Purple(284°) → Magenta(325°) | Cyan(188°) / Amber(38°) goals
     const COLORS = [
-      '#e63946',
-      '#4895ef',
-      '#06d6a0',
-      '#f4a261',
-      '#a663cc',
-      '#ffd166',
+      '#e63946',  // red
+      '#f4a261',  // orange
+      '#ffd166',  // yellow
+      '#a8f53e',  // lime
+      '#06d6a0',  // teal
+      '#4895ef',  // blue
+      '#a663cc',  // purple
+      '#f72585',  // magenta  (replaces pink — clearly purple-leaning, not red)
+      '#00c8e0',  // cyan     (goal 1)
+      '#ff9f1c',  // amber    (goal 2)
     ];
 
     let tubes     = [];
@@ -275,6 +408,7 @@
     let history   = [];
     let animating = false;
     let moves     = 0;
+    let level     = 1;
 
     const peek  = arr => arr.length ? arr[arr.length - 1] : null;
     const clone = () => tubes.map(t => ({ ...t, segments: [...t.segments] }));
@@ -287,45 +421,54 @@
       return arr;
     }
 
-    function generateLevel() {
-      const goalStart = NUM_REGULAR_COLORS;
+    // Each level adds 1 regular color (→ 1 extra tube) until the 8-color cap.
+    // Level 1→9 tubes, L2→10, L3→11, L4→12, L5→13 tubes (max visual growth).
+    // Levels 6+ keep 13 tubes; difficulty comes from the puzzle, not the layout.
+    function getLevelConfig(lvl) {
+      const numRegularColors = Math.min(4 + (lvl - 1), 8);
+      return { numRegularColors, numGoalColors: 2, extraEmpty: 1 };
+    }
+
+    function generateLevel(config) {
+      const { numRegularColors, numGoalColors, extraEmpty } = config;
+      const goalStart = numRegularColors;
 
       const pool = [];
-      for (let c = 0; c < NUM_REGULAR_COLORS; c++)
+      for (let c = 0; c < numRegularColors; c++)
         for (let s = 0; s < REGULAR_CAP; s++)
           pool.push(c);
-      for (let g = 0; g < NUM_GOAL_COLORS; g++)
+      for (let g = 0; g < numGoalColors; g++)
         for (let s = 0; s < GOAL_CAP - 1; s++)
           pool.push(goalStart + g);
       shuffle(pool);
 
       const result = [];
 
-      for (let g = 0; g < NUM_GOAL_COLORS; g++) {
+      for (let g = 0; g < numGoalColors; g++) {
         result.push({ segments: [goalStart + g], capacity: GOAL_CAP, isGoal: true });
       }
 
-      const numRegular = pool.length / REGULAR_CAP;
-      for (let i = 0; i < numRegular; i++) {
+      const numRegularTubes = pool.length / REGULAR_CAP;
+      for (let i = 0; i < numRegularTubes; i++) {
         result.push({ segments: pool.splice(0, REGULAR_CAP), capacity: REGULAR_CAP, isGoal: false });
       }
 
-      for (let i = 0; i < EXTRA_EMPTY; i++) {
+      for (let i = 0; i < extraEmpty; i++) {
         result.push({ segments: [], capacity: REGULAR_CAP, isGoal: false });
       }
 
-      const goalTubes    = result.slice(0, NUM_GOAL_COLORS);
-      const regularTubes = result.slice(NUM_GOAL_COLORS);
+      const goalTubes    = result.slice(0, numGoalColors);
+      const regularTubes = result.slice(numGoalColors);
       shuffle(regularTubes);
       return [...goalTubes, ...regularTubes];
     }
 
-    function isSolvable(initialTubes) {
+    function isSolvable(initialTubes, numGoalColors) {
       function key(state) {
-        const goalPart    = state.slice(0, NUM_GOAL_COLORS)
+        const goalPart    = state.slice(0, numGoalColors)
                                  .map(t => t.segments.join(','))
                                  .join('|');
-        const regularPart = state.slice(NUM_GOAL_COLORS)
+        const regularPart = state.slice(numGoalColors)
                                  .map(t => t.segments.join(','))
                                  .sort()
                                  .join('|');
@@ -347,7 +490,7 @@
         const k = key(state);
         if (visited.has(k)) continue;
         visited.add(k);
-        if (visited.size > 150000) return false;
+        if (visited.size > 200000) return false;
 
         if (solved(state)) return true;
 
@@ -387,10 +530,11 @@
       return false;
     }
 
-    function newLevel() {
-      let level;
-      do { level = generateLevel(); } while (!isSolvable(level));
-      return level;
+    function buildLevel(lvl) {
+      const config = getLevelConfig(lvl);
+      let attempt;
+      do { attempt = generateLevel(config); } while (!isSolvable(attempt, config.numGoalColors));
+      return attempt;
     }
 
     function canPour(from, to) {
@@ -514,10 +658,8 @@
           });
 
           if (isWin()) {
-            const msg = document.getElementById('message');
-            msg.textContent = `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}!`;
-            msg.classList.add('visible');
-          } else if (!isSolvable(tubes)) {
+            showWinModal();
+          } else if (!isSolvable(tubes, getLevelConfig(level).numGoalColors)) {
             const msg = document.getElementById('message');
             msg.textContent = 'No solution from here — undo to continue.';
             msg.className = 'stuck';
@@ -589,7 +731,7 @@
 
         tube.segments.forEach(c => {
           const seg = document.createElement('div');
-          seg.className             = 'segment';
+          seg.className             = `segment seg-p${c}`;
           seg.style.height          = SEG_H + 'px';
           seg.style.backgroundColor = COLORS[c];
           tubeDiv.appendChild(seg);
@@ -608,11 +750,34 @@
         moves === 1 ? '1 move' : `${moves} moves`;
     }
 
+    function updateLevelDisplay() {
+      document.getElementById('level-indicator').textContent = `Level ${level}`;
+    }
+
     function clearStatus() {
       const msg = document.getElementById('message');
       msg.textContent = '';
       msg.className   = '';
       document.getElementById('btn-undo').classList.remove('warn');
+    }
+
+    function showWinModal() {
+      document.getElementById('modal-level-num').textContent = level;
+      document.getElementById('modal-moves-text').textContent =
+        `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}`;
+      document.getElementById('modal-win').classList.remove('hidden');
+    }
+
+    function hideWinModal() {
+      document.getElementById('modal-win').classList.add('hidden');
+    }
+
+    function showConfirmModal() {
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function hideConfirmModal() {
+      document.getElementById('modal-confirm').classList.add('hidden');
     }
 
     document.getElementById('btn-undo').addEventListener('click', () => {
@@ -627,17 +792,43 @@
     });
 
     document.getElementById('btn-new').addEventListener('click', () => {
-      tubes     = newLevel();
+      showConfirmModal();
+    });
+
+    document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+      hideConfirmModal();
+    });
+
+    document.getElementById('btn-confirm-yes').addEventListener('click', () => {
+      hideConfirmModal();
+      hideWinModal();
+      level     = 1;
+      tubes     = buildLevel(level);
       selected  = null;
       history   = [];
       animating = false;
       moves     = 0;
       updateMoveCounter();
+      updateLevelDisplay();
       clearStatus();
       render();
     });
 
-    tubes = newLevel();
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      hideWinModal();
+      level++;
+      tubes     = buildLevel(level);
+      selected  = null;
+      history   = [];
+      animating = false;
+      moves     = 0;
+      updateMoveCounter();
+      updateLevelDisplay();
+      clearStatus();
+      render();
+    });
+
+    tubes = buildLevel(level);
     render();
   </script>
 </body>
