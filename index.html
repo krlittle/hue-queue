@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hue Queue</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d0d1a;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      letter-spacing: 8px;
+      text-transform: uppercase;
+      font-weight: 700;
+      background: linear-gradient(
+        90deg,
+        #e63946, #f4a261, #ffd166, #06d6a0, #4895ef, #a663cc, #e63946
+      );
+      background-size: 300% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(168, 99, 204, 0.35));
+      animation: title-flow 6s linear infinite;
+    }
+
+    @keyframes title-flow {
+      0%   { background-position: 0% center; }
+      100% { background-position: 300% center; }
+    }
+
+    #game-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    #goal-label {
+      font-size: 0.65rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: rgba(255,190,0,0.45);
+      text-align: center;
+      margin-bottom: -12px;
+    }
+
+    #goal-row {
+      display: flex;
+      gap: 28px;
+      justify-content: center;
+    }
+
+    #regular-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      max-width: 580px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.07);
+    }
+
+    .tube-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tube-wrapper.selected {
+      transform: translateY(-16px);
+    }
+
+    .tube-neck {
+      height: 14px;
+      border-left: 3px solid rgba(255,255,255,0.2);
+      border-right: 3px solid rgba(255,255,255,0.2);
+      border-top: 3px solid rgba(255,255,255,0.2);
+      border-radius: 4px 4px 0 0;
+      background: rgba(255,255,255,0.03);
+      transition: border-color 0.15s;
+    }
+
+    .tube {
+      border: 3px solid rgba(255,255,255,0.2);
+      border-top: none;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column-reverse;
+      background: rgba(255,255,255,0.03);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .tube-wrapper.selected .tube,
+    .tube-wrapper.selected .tube-neck {
+      border-color: rgba(255,255,255,0.85);
+      box-shadow: 0 0 24px rgba(255,255,255,0.18);
+    }
+
+    .tube-wrapper.done .tube,
+    .tube-wrapper.done .tube-neck {
+      border-color: rgba(255,210,0,0.75);
+      box-shadow: 0 0 18px rgba(255,210,0,0.2);
+    }
+
+    .tube-wrapper.done .tube-neck {
+      background: #b07d4a;
+      border-color: rgba(255,210,0,0.75);
+      transition: background 0.2s ease;
+    }
+
+    .segment {
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .goal-tube .tube-neck {
+      border-color: rgba(255,180,0,0.38);
+    }
+
+    .goal-tube .tube {
+      border-color: rgba(255,180,0,0.38);
+      box-shadow: 0 0 20px rgba(255,180,0,0.07);
+    }
+
+    .goal-tube.selected .tube,
+    .goal-tube.selected .tube-neck {
+      border-color: rgba(255,255,255,0.9);
+      box-shadow: 0 0 28px rgba(255,255,255,0.2);
+    }
+
+    .goal-tube.done .tube,
+    .goal-tube.done .tube-neck {
+      border-color: gold;
+      box-shadow: 0 0 32px rgba(255,215,0,0.5);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-7px); }
+      45%       { transform: translateX(7px); }
+      65%       { transform: translateX(-4px); }
+      82%       { transform: translateX(4px); }
+    }
+
+    .tube.shaking {
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes move-pop {
+      0%   { transform: scale(1); }
+      45%  { transform: scale(1.035); }
+      100% { transform: scale(1); }
+    }
+
+    .tube-wrapper.move-pop {
+      animation: move-pop 0.2s ease-out;
+    }
+
+    @keyframes pop {
+      0%   { transform: scale(1); }
+      35%  { transform: scale(1.08); }
+      65%  { transform: scale(0.96); }
+      100% { transform: scale(1); }
+    }
+
+    .tube-wrapper.celebrating {
+      animation: pop 0.4s ease;
+    }
+
+    #message {
+      font-size: 1.1rem;
+      letter-spacing: 2px;
+      min-height: 1.6rem;
+      text-align: center;
+      color: transparent;
+      transition: color 0.3s;
+    }
+
+    #message.visible { color: gold; }
+    #message.stuck   { color: #f4a261; }
+
+    #move-counter {
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      color: rgba(255,255,255,0.3);
+    }
+
+    #controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: rgba(255,255,255,0.07);
+      color: rgba(255,255,255,0.8);
+      border: 1.5px solid rgba(255,255,255,0.18);
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover  { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.38); }
+    button:active { background: rgba(255,255,255,0.22); }
+
+    @keyframes warn-pulse {
+      0%, 100% { border-color: rgba(244,162,97,0.5);  box-shadow: none; }
+      50%       { border-color: rgba(244,162,97,1);    box-shadow: 0 0 12px rgba(244,162,97,0.5); }
+    }
+    button.warn {
+      animation: warn-pulse 1.2s ease infinite;
+      color: #f4a261;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Hue Queue</h1>
+  <div id="game-area">
+    <div id="goal-label">Fill these</div>
+    <div id="goal-row"></div>
+    <div id="regular-row"></div>
+  </div>
+  <div id="message"></div>
+  <div id="move-counter">0 moves</div>
+  <div id="controls">
+    <button id="btn-undo">Undo</button>
+    <button id="btn-new">New Game</button>
+  </div>
+
+  <script>
+    const REGULAR_CAP      = 4;
+    const GOAL_CAP         = 5;
+    const SEG_H            = 58;
+    const REGULAR_W        = 58;
+    const GOAL_W           = 72;
+    const NECK_RATIO       = 0.60;
+
+    const NUM_REGULAR_COLORS = 4;
+    const NUM_GOAL_COLORS    = 2;
+    const EXTRA_EMPTY        = 1;
+
+    const COLORS = [
+      '#e63946',
+      '#4895ef',
+      '#06d6a0',
+      '#f4a261',
+      '#a663cc',
+      '#ffd166',
+    ];
+
+    let tubes     = [];
+    let selected  = null;
+    let history   = [];
+    let animating = false;
+    let moves     = 0;
+
+    const peek  = arr => arr.length ? arr[arr.length - 1] : null;
+    const clone = () => tubes.map(t => ({ ...t, segments: [...t.segments] }));
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function generateLevel() {
+      const goalStart = NUM_REGULAR_COLORS;
+
+      const pool = [];
+      for (let c = 0; c < NUM_REGULAR_COLORS; c++)
+        for (let s = 0; s < REGULAR_CAP; s++)
+          pool.push(c);
+      for (let g = 0; g < NUM_GOAL_COLORS; g++)
+        for (let s = 0; s < GOAL_CAP - 1; s++)
+          pool.push(goalStart + g);
+      shuffle(pool);
+
+      const result = [];
+
+      for (let g = 0; g < NUM_GOAL_COLORS; g++) {
+        result.push({ segments: [goalStart + g], capacity: GOAL_CAP, isGoal: true });
+      }
+
+      const numRegular = pool.length / REGULAR_CAP;
+      for (let i = 0; i < numRegular; i++) {
+        result.push({ segments: pool.splice(0, REGULAR_CAP), capacity: REGULAR_CAP, isGoal: false });
+      }
+
+      for (let i = 0; i < EXTRA_EMPTY; i++) {
+        result.push({ segments: [], capacity: REGULAR_CAP, isGoal: false });
+      }
+
+      const goalTubes    = result.slice(0, NUM_GOAL_COLORS);
+      const regularTubes = result.slice(NUM_GOAL_COLORS);
+      shuffle(regularTubes);
+      return [...goalTubes, ...regularTubes];
+    }
+
+    function isSolvable(initialTubes) {
+      function key(state) {
+        const goalPart    = state.slice(0, NUM_GOAL_COLORS)
+                                 .map(t => t.segments.join(','))
+                                 .join('|');
+        const regularPart = state.slice(NUM_GOAL_COLORS)
+                                 .map(t => t.segments.join(','))
+                                 .sort()
+                                 .join('|');
+        return goalPart + '||' + regularPart;
+      }
+
+      function solved(state) {
+        return state.every(t =>
+          t.segments.length === 0 ||
+          (t.segments.length === t.capacity && t.segments.every(c => c === t.segments[0]))
+        );
+      }
+
+      const visited = new Set();
+      const stack   = [initialTubes.map(t => ({ ...t, segments: [...t.segments] }))];
+
+      while (stack.length) {
+        const state = stack.pop();
+        const k = key(state);
+        if (visited.has(k)) continue;
+        visited.add(k);
+        if (visited.size > 150000) return false;
+
+        if (solved(state)) return true;
+
+        for (let from = 0; from < state.length; from++) {
+          const s = state[from];
+          if (!s.segments.length) continue;
+          if (s.isGoal) continue;
+          const srcColor = s.segments[s.segments.length - 1];
+
+          for (let to = 0; to < state.length; to++) {
+            if (from === to) continue;
+            const d = state[to];
+            if (d.segments.length >= d.capacity) continue;
+            const dstColor = d.segments.length ? d.segments[d.segments.length - 1] : null;
+            if (dstColor !== null && dstColor !== srcColor) continue;
+
+            let n = 0;
+            for (let i = s.segments.length - 1; i >= 0; i--) {
+              if (s.segments[i] === srcColor) n++;
+              else break;
+            }
+            if (n > d.capacity - d.segments.length) continue;
+
+            const next = state.map(t => ({ ...t, segments: [...t.segments] }));
+            while (
+              next[from].segments.length &&
+              next[from].segments[next[from].segments.length - 1] === srcColor &&
+              next[to].segments.length < next[to].capacity
+            ) {
+              next[to].segments.push(next[from].segments.pop());
+            }
+            stack.push(next);
+          }
+        }
+      }
+
+      return false;
+    }
+
+    function newLevel() {
+      let level;
+      do { level = generateLevel(); } while (!isSolvable(level));
+      return level;
+    }
+
+    function canPour(from, to) {
+      const s = tubes[from], d = tubes[to];
+      if (!s.segments.length) return false;
+      if (s.isGoal) return false;
+      if (d.segments.length >= d.capacity) return false;
+      const st = peek(s.segments), dt = peek(d.segments);
+      if (dt !== null && dt !== st) return false;
+
+      let n = 0;
+      for (let i = s.segments.length - 1; i >= 0; i--) {
+        if (s.segments[i] === st) n++;
+        else break;
+      }
+      return n <= d.capacity - d.segments.length;
+    }
+
+    function pour(from, to) {
+      history.push(clone());
+      const color = peek(tubes[from].segments);
+      while (
+        tubes[from].segments.length &&
+        peek(tubes[from].segments) === color &&
+        tubes[to].segments.length < tubes[to].capacity
+      ) {
+        tubes[to].segments.push(tubes[from].segments.pop());
+      }
+    }
+
+    function isTubeDone(tube) {
+      const { segments, capacity } = tube;
+      return segments.length === 0 ||
+        (segments.length === capacity && segments.every(c => c === segments[0]));
+    }
+
+    function isWin() { return tubes.every(isTubeDone); }
+
+    function countMoving(from, to) {
+      const color = peek(tubes[from].segments);
+      const space = tubes[to].capacity - tubes[to].segments.length;
+      let n = 0;
+      for (let i = tubes[from].segments.length - 1; i >= 0 && n < space; i--) {
+        if (tubes[from].segments[i] === color) n++;
+        else break;
+      }
+      return n;
+    }
+
+    function getTube(idx) {
+      return document.querySelectorAll('.tube')[idx];
+    }
+
+    function topSegments(el, n) {
+      return Array.from(el.querySelectorAll('.segment')).slice(-n);
+    }
+
+    function shakeSource(idx) {
+      const tubeDiv = document.querySelectorAll('.tube')[idx];
+      if (!tubeDiv) return;
+      tubeDiv.classList.remove('shaking');
+      tubeDiv.getBoundingClientRect();
+      tubeDiv.classList.add('shaking');
+      tubeDiv.addEventListener('animationend', () => tubeDiv.classList.remove('shaking'), { once: true });
+      if (navigator.vibrate) navigator.vibrate([25, 10, 25]);
+    }
+
+    function celebrateTube(idx) {
+      const wrapper = document.querySelectorAll('.tube-wrapper')[idx];
+      if (!wrapper) return;
+      wrapper.classList.add('celebrating');
+      wrapper.addEventListener('animationend', () => wrapper.classList.remove('celebrating'), { once: true });
+      if (navigator.vibrate) navigator.vibrate(40);
+    }
+
+    function animatePour(from, to, moveCount) {
+      animating = true;
+
+      const wasDone = tubes.map(isTubeDone);
+
+      topSegments(getTube(from), moveCount).forEach(seg => {
+        seg.style.transition = 'transform 0.2s ease-in, opacity 0.2s ease-in';
+        seg.style.transform  = 'translateY(-80px)';
+        seg.style.opacity    = '0';
+      });
+
+      setTimeout(() => {
+        pour(from, to);
+        render();
+
+        const dstEl    = getTube(to);
+        const arriving = topSegments(dstEl, moveCount);
+
+        arriving.forEach(seg => {
+          seg.style.transition = 'none';
+          seg.style.transform  = 'translateY(-80px)';
+          seg.style.opacity    = '0';
+        });
+
+        dstEl.getBoundingClientRect();
+
+        arriving.forEach(seg => {
+          seg.style.transition = 'transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.15s ease-out';
+          seg.style.transform  = '';
+          seg.style.opacity    = '';
+        });
+
+        const dstWrapper = document.querySelectorAll('.tube-wrapper')[to];
+        dstWrapper.classList.add('move-pop');
+        dstWrapper.addEventListener('animationend', () => dstWrapper.classList.remove('move-pop'), { once: true });
+
+        setTimeout(() => {
+          animating = false;
+          moves++;
+          updateMoveCounter();
+
+          tubes.forEach((tube, idx) => {
+            if (!wasDone[idx] && isTubeDone(tube) && tube.segments.length > 0) {
+              celebrateTube(idx);
+            }
+          });
+
+          if (isWin()) {
+            const msg = document.getElementById('message');
+            msg.textContent = `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}!`;
+            msg.classList.add('visible');
+          } else if (!isSolvable(tubes)) {
+            const msg = document.getElementById('message');
+            msg.textContent = 'No solution from here — undo to continue.';
+            msg.className = 'stuck';
+            document.getElementById('btn-undo').classList.add('warn');
+          }
+        }, 300);
+      }, 230);
+    }
+
+    function handleClick(idx) {
+      if (animating || isWin()) return;
+
+      if (selected === null) {
+        if (!tubes[idx].segments.length || isTubeDone(tubes[idx]) || tubes[idx].isGoal) return;
+        selected = idx;
+        if (navigator.vibrate) navigator.vibrate(8);
+      } else if (selected === idx) {
+        selected = null;
+      } else if (canPour(selected, idx)) {
+        const from = selected, to = idx;
+        const n    = countMoving(from, to);
+        selected   = null;
+        render();
+        animatePour(from, to, n);
+        return;
+      } else {
+        const prev = selected;
+        selected = (tubes[idx].segments.length && !isTubeDone(tubes[idx])) ? idx : null;
+
+        const wrappers = document.querySelectorAll('.tube-wrapper');
+        wrappers[prev].classList.remove('selected');
+        if (selected !== null) wrappers[selected].classList.add('selected');
+
+        shakeSource(prev);
+        return;
+      }
+
+      render();
+    }
+
+    function render() {
+      const goalRow    = document.getElementById('goal-row');
+      const regularRow = document.getElementById('regular-row');
+      goalRow.innerHTML    = '';
+      regularRow.innerHTML = '';
+
+      tubes.forEach((tube, idx) => {
+        const isGoal = tube.isGoal;
+        const tubeW  = isGoal ? GOAL_W : REGULAR_W;
+        const tubeH  = tube.capacity * SEG_H;
+        const neckW  = Math.round(tubeW * NECK_RATIO);
+        const radius = Math.round(tubeW / 2);
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'tube-wrapper';
+        if (isGoal)                                   wrapper.classList.add('goal-tube');
+        if (idx === selected)                         wrapper.classList.add('selected');
+        if (isTubeDone(tube) && tube.segments.length) wrapper.classList.add('done');
+
+        const neck = document.createElement('div');
+        neck.className   = 'tube-neck';
+        neck.style.width = neckW + 'px';
+
+        const tubeDiv = document.createElement('div');
+        tubeDiv.className          = 'tube';
+        tubeDiv.style.width        = tubeW + 'px';
+        tubeDiv.style.height       = tubeH + 'px';
+        tubeDiv.style.borderRadius = `0 0 ${radius}px ${radius}px`;
+
+        tube.segments.forEach(c => {
+          const seg = document.createElement('div');
+          seg.className             = 'segment';
+          seg.style.height          = SEG_H + 'px';
+          seg.style.backgroundColor = COLORS[c];
+          tubeDiv.appendChild(seg);
+        });
+
+        wrapper.appendChild(neck);
+        wrapper.appendChild(tubeDiv);
+        wrapper.addEventListener('click', () => handleClick(idx));
+
+        (isGoal ? goalRow : regularRow).appendChild(wrapper);
+      });
+    }
+
+    function updateMoveCounter() {
+      document.getElementById('move-counter').textContent =
+        moves === 1 ? '1 move' : `${moves} moves`;
+    }
+
+    function clearStatus() {
+      const msg = document.getElementById('message');
+      msg.textContent = '';
+      msg.className   = '';
+      document.getElementById('btn-undo').classList.remove('warn');
+    }
+
+    document.getElementById('btn-undo').addEventListener('click', () => {
+      if (!history.length) return;
+      tubes     = history.pop();
+      selected  = null;
+      animating = false;
+      moves     = Math.max(0, moves - 1);
+      updateMoveCounter();
+      clearStatus();
+      render();
+    });
+
+    document.getElementById('btn-new').addEventListener('click', () => {
+      tubes     = newLevel();
+      selected  = null;
+      history   = [];
+      animating = false;
+      moves     = 0;
+      updateMoveCounter();
+      clearStatus();
+      render();
+    });
+
+    tubes = newLevel();
+    render();
+  </script>
+</body>
+</html>
